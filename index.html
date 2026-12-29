@@ -422,7 +422,7 @@ var CUSTOMER_FEE_JPY = 15400;
 var TYPE_INFO = {
   "new":      "📋 新規登録：商品代金＋カスタマー料＋送料がかかります。750PV以上なら商品の組み合わせは自由です。",
   "new-base": "📋 新規登録（ベースセンター）：すでに会員登録済みの方がベースセンター（自身の2つ目以降のポジション）を登録です。商品代金＋カスタマー料＋送料がかかります。750PV以上なら商品の組み合わせは自由です。",
-  "add":      "📋 追加登録（アップグレード）：商品代金＋送料のみです。カスタマー料はかかりません。商品の制限もありません。"
+  "add":      "📋 追加登録（アップグレード）：商品代金＋送料のみです。カスタマー料はかかりません。商品の制限もなく、750PV未満でもご登録いただけます。"
 };
 var qty = {};
 for (var i=0; i<ALL.length; i++) qty[ALL[i].id] = 0;
@@ -438,6 +438,7 @@ document.getElementById("adminGear").addEventListener("click", function(){
 document.getElementById("exchangeRate").addEventListener("input", recalc);
 
 function isNew(){ return false; } // 2026-12 組み合わせ自由化（必須商品の縛りなし）
+function pvOk(pv){ return curType==="add" ? pv>0 : pv>=750; } // 2026-12-25 アップグレードは750PVの縛りなし
 function hasCust(){ return curType==="new"||curType==="new-base"; }
 function totalPV(){ var s=0; for(var i=0;i<ALL.length;i++) s+=ALL[i].pv*qty[ALL[i].id]; return s; }
 function totalUSD(){ var s=0; for(var i=0;i<ALL.length;i++) s+=ALL[i].price*qty[ALL[i].id]; return s; }
@@ -567,7 +568,7 @@ function recalc(){
   var shp=parseFloat(document.getElementById("countrySelect").value)/100;
   updateProductPrices(rate,shp);
   var pv=totalPV(), usd=totalUSD();
-  var valid=pv>=750;
+  var valid=pvOk(pv);
   document.getElementById("pvDisplay").textContent=pv.toLocaleString()+" PV";
   var bar=document.getElementById("pvBar");
   bar.style.width=Math.min(100,(pv/4500)*100)+"%";
@@ -580,6 +581,8 @@ function recalc(){
     badge.className="rank-badge rk-p5"; badge.textContent="P5"; note.textContent=pv.toLocaleString()+" PV"; bar.style.background="rgba(255,255,255,.9)";
   } else if(pv>=1500){
     badge.className="rank-badge rk-p4"; badge.textContent="P4"; note.textContent=pv.toLocaleString()+" PV"; bar.style.background="rgba(255,255,255,.9)";
+  } else if(pv<750){
+    badge.className="rank-badge rk-none"; badge.textContent="—"; note.textContent="追加分 "+pv.toLocaleString()+" PV"; bar.style.background="rgba(255,255,255,.9)";
   } else {
     badge.className="rank-badge rk-p3"; badge.textContent="P3"; note.textContent=pv.toLocaleString()+" PV"; bar.style.background="rgba(255,255,255,.9)";
   }
@@ -621,8 +624,8 @@ function genCopyText(){
   var rate=parseFloat(document.getElementById("exchangeRate").value)||170;
   var shp=parseFloat(document.getElementById("countrySelect").value)/100;
   var pv=totalPV(), usd=totalUSD();
-  if(!(pv>=750)) return null;
-  var rank=pv>=4500?"P5":pv>=1500?"P4":"P3";
+  if(!pvOk(pv)) return null;
+  var rank=pv>=4500?"P5":pv>=1500?"P4":pv>=750?"P3":"—（追加分 "+pv.toLocaleString()+" PV）";
   var tl={"new":"新規登録","new-base":"新規登録（ベースセンター）","add":"追加登録（アップグレード）"};
   var d=new Date();
   var ds=d.getFullYear()+"/"+(d.getMonth()+1<10?"0":"")+(d.getMonth()+1)+"/"+(d.getDate()<10?"0":"")+d.getDate();
